@@ -30,6 +30,8 @@ _skills() {
         case $line[1] in
             (list)
 _arguments "${_arguments_options[@]}" : \
+'--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
 '(--reference)--track=[Branch or tag to inspect without changing any config]:TRACK:_default' \
 '(--track)--reference=[Explicit Git ref or full commit to inspect without changing any config]:REFERENCE:_default' \
 '--subpath=[Select a source subpath before applying catalog discovery]:SUBPATH:_files' \
@@ -37,24 +39,27 @@ _arguments "${_arguments_options[@]}" : \
 '*--include=[Include a selector. Repeated values are ORed]:INCLUDES:_default' \
 '*-e+[Exclude a selector. Exclusions always win]:EXCLUDES:_default' \
 '*--exclude=[Exclude a selector. Exclusions always win]:EXCLUDES:_default' \
+'(--path)-g[Select the user-owned global mise config]' \
+'(--path)--global[Select the user-owned global mise config]' \
 '--tree[Render every selected skill'\''s complete artifact tree]' \
 '--json[Emit stable machine-readable JSON]' \
 '--explain[Explain shadowing, selector decisions, and missing selectors]' \
 '--refresh[Re-resolve Git refs instead of using a cached resolution]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':source -- Local path, GitHub shorthand, or Git URL to inspect:_default' \
+'::source -- Local path, GitHub shorthand, or Git URL to inspect. Omit to list installed/declared skills for the selected scope:_default' \
 '*::selectors -- Additional selectors, equivalent to repeated `--include`:_default' \
 && ret=0
 ;;
 (use)
 _arguments "${_arguments_options[@]}" : \
 '--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
-'(--global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
 '*--agent=[Agent adapters to record in the declaration]:AGENT:_default' \
 '--subpath=[Source-relative skill directory, validated against traversal]:SUBPATH:_default' \
 '(--reference)--track=[Branch or tag to resolve now and record as track. Defaults to the remote'\''s default branch]:TRACK:_default' \
 '(--track)--reference=[Git ref or full commit to resolve now and record as track]:REFERENCE:_default' \
+'(--path)-g[Select the user-owned global mise config]' \
 '(--path)--global[Select the user-owned global mise config]' \
 '--locked[Do not resolve or rewrite an existing immutable version]' \
 '--allow-source-errors[Tolerate malformed skill files outside the selection; source-wide errors still fail]' \
@@ -67,7 +72,8 @@ _arguments "${_arguments_options[@]}" : \
 (upgrade)
 _arguments "${_arguments_options[@]}" : \
 '--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
-'(--global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(--path)-g[Select the user-owned global mise config]' \
 '(--path)--global[Select the user-owned global mise config]' \
 '--locked[Do not resolve or rewrite any declared version]' \
 '-h[Print help]' \
@@ -78,7 +84,8 @@ _arguments "${_arguments_options[@]}" : \
 (install)
 _arguments "${_arguments_options[@]}" : \
 '--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
-'(--global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(--path)-g[Select the user-owned global mise config]' \
 '(--path)--global[Select the user-owned global mise config]' \
 '--locked[Require mise'\''s existing lockfile data without resolving tool URLs]' \
 '--dry-run[Preview normal mise installation without changing files; skips the direct sync]' \
@@ -90,9 +97,10 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (self-update)
 _arguments "${_arguments_options[@]}" : \
-'(--global)--path=[Update this mise config file]:PATH:_files' \
+'(-g --global)--path=[Update this mise config file]:PATH:_files' \
 '--env=[Select an environment-specific config]:ENV:_default' \
 '--version=[Install a specific release from the compatibility manifest]:VERSION:_default' \
+'(--path)-g[Update the user-owned global mise config (the default)]' \
 '(--path)--global[Update the user-owned global mise config (the default)]' \
 '--dry-run[Show the compatible pair and planned changes without installing or editing]' \
 '-h[Print help]' \
@@ -102,7 +110,8 @@ _arguments "${_arguments_options[@]}" : \
 (doctor)
 _arguments "${_arguments_options[@]}" : \
 '--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
-'(--global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(--path)-g[Select the user-owned global mise config]' \
 '(--path)--global[Select the user-owned global mise config]' \
 '-h[Print help]' \
 '--help[Print help]' \
@@ -111,7 +120,8 @@ _arguments "${_arguments_options[@]}" : \
 (sync)
 _arguments "${_arguments_options[@]}" : \
 '--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
-'(--global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(--path)-g[Select the user-owned global mise config]' \
 '(--path)--global[Select the user-owned global mise config]' \
 '--locked[Accepted for the generated postinstall hook; sync never resolves versions]' \
 '--force[Replace unmanaged or changed targets at desired link paths]' \
@@ -122,7 +132,8 @@ _arguments "${_arguments_options[@]}" : \
 (status)
 _arguments "${_arguments_options[@]}" : \
 '--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
-'(--global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(--path)-g[Select the user-owned global mise config]' \
 '(--path)--global[Select the user-owned global mise config]' \
 '--json[Emit machine-readable status]' \
 '-h[Print help]' \
@@ -132,7 +143,8 @@ _arguments "${_arguments_options[@]}" : \
 (remove)
 _arguments "${_arguments_options[@]}" : \
 '--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
-'(--global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(--path)-g[Select the user-owned global mise config]' \
 '(--path)--global[Select the user-owned global mise config]' \
 '-h[Print help]' \
 '--help[Print help]' \
@@ -143,7 +155,8 @@ _arguments "${_arguments_options[@]}" : \
 (prune)
 _arguments "${_arguments_options[@]}" : \
 '--env=[Select mise'\''s environment-specific config (\`mise.<env>.toml\`)]:ENV:_default' \
-'(--global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(-g --global)--path=[Select this mise config file (or mise.toml inside a directory)]:PATH:_files' \
+'(--path)-g[Select the user-owned global mise config]' \
 '(--path)--global[Select the user-owned global mise config]' \
 '-h[Print help]' \
 '--help[Print help]' \

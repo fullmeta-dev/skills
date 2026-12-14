@@ -126,6 +126,11 @@ fn list_remote_file_git_source_fetches_revision_and_metadata_without_editing_con
     assert!(git(repository.path(), &["init", "--quiet"])
         .status
         .success());
+    let default_branch =
+        String::from_utf8(git(repository.path(), &["symbolic-ref", "--short", "HEAD"]).stdout)
+            .unwrap()
+            .trim()
+            .to_string();
     assert!(git(repository.path(), &["add", "."]).status.success());
     assert!(git(
         repository.path(),
@@ -161,7 +166,7 @@ fn list_remote_file_git_source_fetches_revision_and_metadata_without_editing_con
     let value: Value = serde_json::from_slice(&output.stdout).expect("JSON list output");
     assert_eq!(value["source"], source);
     assert_eq!(value["revision"], revision);
-    assert_eq!(value["track"], "master");
+    assert_eq!(value["track"], default_branch);
     assert_eq!(value["skills"][0]["name"], "remote-demo");
     let tags = value["skills"][0]["tags"].as_array().unwrap();
     assert!(tags.iter().any(|tag| tag == "remote"));
@@ -211,12 +216,18 @@ fn list_remote_file_git_source_fetches_revision_and_metadata_without_editing_con
             "MISE_SKILLS_GITHUB_BASE_URL",
             format!("file://{}", github_base.path().display()),
         )
-        .args(["list", "github:owner/repo", "--track", "master", "--json"])
+        .args([
+            "list",
+            "github:owner/repo",
+            "--track",
+            default_branch.as_str(),
+            "--json",
+        ])
         .output()
         .expect("run tracked GitHub-seam skills list");
     assert!(tracked.status.success());
     let tracked_value: Value = serde_json::from_slice(&tracked.stdout).unwrap();
-    assert_eq!(tracked_value["track"], "master");
+    assert_eq!(tracked_value["track"], default_branch);
     assert_eq!(tracked_value["revision"], revision);
     assert!(!repository.path().join("mise.toml").exists());
 }

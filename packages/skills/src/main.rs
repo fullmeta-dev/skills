@@ -104,8 +104,9 @@ Agents (project -> global):
 
 Scope:
   Config commands default to the nearest ancestor mise.toml, or ./mise.toml.
-  --global selects the user config (~/.config/mise/config.toml by default).
-  --path PATH selects a file, or mise.toml inside a directory. An explicit
+  --global selects the user config (~/.config/mise/config.toml by default);
+  -g is its short alias. --path PATH selects a file, or mise.toml inside a
+  directory. An explicit
   --path always uses the given file unless an explicit --env is also given;
   an ambient MISE_ENV never retargets --global or --path.
   --env ENV inserts .ENV before the extension:
@@ -168,6 +169,7 @@ Caching (list):
 Examples:
   skills list owner/skills --json --explain
   skills list owner/skills 'skills/**' --refresh
+  skills list --global
   skills use owner/skills mise --agent pi --agent claude
   skills install && skills status --json
   skills upgrade && skills install
@@ -189,7 +191,7 @@ struct Cli {
 enum Command {
     /// List discovered skills, optionally applying selectors.
     #[command(
-        after_help = "Normal: read-only discovery; no config is read or changed. SOURCE is required (path:DIR, a local directory, owner/repository, github:owner/repository, or git/https/ssh/file URL). Selectors are optional; with none, every discovered skill is listed. Remote sources are fetched at an immutable commit into a read-only checkout that is cached by revision and reused. --refresh re-resolves refs instead of using the cached resolution; SKILLS_CACHE_TTL and SKILLS_NO_CACHE control the cache. Without --track or --reference, Git sources use the remote default branch. Text output lists names, descriptions, tags, aliases, source, and revision; --json adds artifact files and selector data, --tree renders artifact files, and --explain explains shadowing and selector decisions. Missing selectors are reported in text output (JSON carries them as data without a warning); they never fail selection. Failure: malformed metadata, unsafe links, or unavailable refs return non-zero without editing files. Example: skills list owner/skills --json --explain"
+        after_help = "Normal: read-only discovery; no config is read or changed. With SOURCE (path:DIR, a local directory, owner/repository, github:owner/repository, or git/https/ssh/file URL), lists discovered skills and applies optional selectors; with none, every discovered skill is listed. Without SOURCE, list reports the installed/declared skills and link state for the selected scope, exactly like status, honoring --global/-g, --path, --env, and --json. Remote sources are fetched at an immutable commit into a read-only checkout that is cached by revision and reused. --refresh re-resolves refs instead of using the cached resolution; SKILLS_CACHE_TTL and SKILLS_NO_CACHE control the cache. Without --track or --reference, Git sources use the remote default branch. Text output lists names, descriptions, tags, aliases, source, and revision; --json adds artifact files and selector data, --tree renders artifact files, and --explain explains shadowing and selector decisions. Missing selectors are reported in text output (JSON carries them as data without a warning); they never fail selection. Failure: malformed metadata, unsafe links, or unavailable refs return non-zero without editing files. Example: skills list owner/skills --json --explain; skills list -g"
     )]
     List(ListArgs),
     /// Declare a source and selected skills, resolving its immutable pin.
@@ -263,7 +265,7 @@ struct ScopeArgs {
     #[arg(long, value_name = "ENV")]
     env: Option<String>,
     /// Select the user-owned global mise config.
-    #[arg(long, conflicts_with = "path")]
+    #[arg(long, short = 'g', conflicts_with = "path")]
     global: bool,
     /// Select this mise config file (or mise.toml inside a directory).
     #[arg(long, value_name = "PATH", conflicts_with = "global")]
@@ -334,8 +336,10 @@ fn shell_quote(value: &str) -> String {
 
 #[derive(Debug, Args)]
 struct ListArgs {
-    /// Local path, GitHub shorthand, or Git URL to inspect.
-    source: String,
+    #[command(flatten)]
+    scope: ScopeArgs,
+    /// Local path, GitHub shorthand, or Git URL to inspect. Omit to list installed/declared skills for the selected scope.
+    source: Option<String>,
     /// Branch or tag to inspect without changing any config.
     #[arg(long, conflicts_with = "reference")]
     track: Option<String>,
@@ -365,6 +369,20 @@ struct ListArgs {
     refresh: bool,
     /// Additional selectors, equivalent to repeated `--include`.
     selectors: Vec<String>,
+}
+
+impl ListArgs {
+    fn has_discovery_options(&self) -> bool {
+        self.track.is_some()
+            || self.reference.is_some()
+            || self.subpath.is_some()
+            || !self.includes.is_empty()
+            || !self.excludes.is_empty()
+            || self.tree
+            || self.explain
+            || self.refresh
+            || !self.selectors.is_empty()
+    }
 }
 
 #[derive(Debug, Args)]
@@ -440,7 +458,7 @@ struct SelfUpdateArgs {
 #[derive(Debug, Args)]
 struct SelfUpdateScopeArgs {
     /// Update the user-owned global mise config (the default).
-    #[arg(long, conflicts_with = "path")]
+    #[arg(long, short = 'g', conflicts_with = "path")]
     global: bool,
     /// Update this mise config file.
     #[arg(long, value_name = "PATH", conflicts_with = "global")]
@@ -576,6 +594,13 @@ struct StatusOutput {
     diagnostics: Vec<String>,
 }
 
+struct StatusReport {
+    output: StatusOutput,
+    /// Printed as plain text only; the JSON schema stays exactly the same for
+    /// status and scope-aware list.
+    hint: Option<String>,
+}
+
 const STYLES: Styles = Styles::styled()
     .header(AnsiColor::Green.on_default().effects(Effects::BOLD))
     .usage(AnsiColor::Green.on_default().effects(Effects::BOLD))
@@ -670,13 +695,25 @@ fn main() -> ExitCode {
 }
 
 fn run_list(args: ListArgs) -> ExitCode {
+    let Some(source) = args.source.clone() else {
+        if args.has_discovery_options() {
+            return fail(
+                "SOURCE is required with --track, --reference, --subpath, selectors, --include, --exclude, --tree, --explain, or --refresh".to_string(),
+            );
+        }
+        return match collect_status(&args.scope).and_then(|report| print_status(&report, args.json))
+        {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => fail(error),
+        };
+    };
     let config_root = match std::env::current_dir() {
         Ok(path) => path,
         Err(error) => return fail(format!("cannot determine current directory: {error}")),
     };
     let cache = Cache::from_env(args.refresh);
     let prepared = match prepare_discovery_source(
-        &args.source,
+        &source,
         &config_root,
         args.reference.as_deref().or(args.track.as_deref()),
         &cache,
@@ -1723,64 +1760,116 @@ fn print_report_details(report: &lifecycle::SyncReport) {
 }
 
 fn run_status(args: StatusArgs) -> ExitCode {
-    match Config::load(&args.scope.scope()).and_then(|config| {
-        let lifecycle = lifecycle::status(&config, args.scope.is_global())?;
-        let output = StatusOutput {
-            config: config.path.display().to_string(),
-            environment: std::env::var("MISE_ENV").unwrap_or_else(|_| "default".into()),
-            tools: config::skill_tools(&config.document)?,
-            links: lifecycle.links,
-            diagnostics: lifecycle.diagnostics,
-        };
-        if args.json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&output).map_err(|error| error.to_string())?
-            );
-        } else {
-            println!("{} {}", style::label("config"), style::path(&output.config));
-            println!("{} {}", style::label("environment"), output.environment);
-            if output.tools.is_empty() {
-                println!("{} none declared", style::label("tools"));
-            } else {
-                println!(
-                    "{}",
-                    style::heading(&format!("Tools ({})", output.tools.len()))
-                );
-                for tool in &output.tools {
-                    println!(
-                        "  {}  {}",
-                        style::bold(&tool.key),
-                        style::path(&tool.version)
-                    );
-                }
-            }
-            if output.links.is_empty() {
-                println!("{} none", style::label("links"));
-            } else {
-                println!(
-                    "{}",
-                    style::heading(&format!("Links ({})", output.links.len()))
-                );
-                for link in &output.links {
-                    println!(
-                        "  {}  {}  {}  {}",
-                        style::label(&link.adapter),
-                        style::bold(&link.skill),
-                        link_state(&link.state),
-                        style::path(&link.target)
-                    );
-                }
-            }
-            for diagnostic in &output.diagnostics {
-                eprintln!("{}: {}", style::warning_label(), terminal_text(diagnostic));
-            }
-        }
-        Ok(())
-    }) {
+    match collect_status(&args.scope).and_then(|report| print_status(&report, args.json)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => fail(error),
     }
+}
+
+fn collect_status(scope_args: &ScopeArgs) -> Result<StatusReport, String> {
+    let scope = scope_args.scope();
+    let config = Config::load(&scope)?;
+    let lifecycle = lifecycle::status(&config, scope_args.is_global())?;
+    let output = StatusOutput {
+        config: config.path.display().to_string(),
+        environment: std::env::var("MISE_ENV").unwrap_or_else(|_| "default".into()),
+        tools: config::skill_tools(&config.document)?,
+        links: lifecycle.links,
+        diagnostics: lifecycle.diagnostics,
+    };
+    let hint = project_config_hint(&scope, &config);
+    Ok(StatusReport { output, hint })
+}
+
+/// A project-scope command that found no config on disk should point users at
+/// the user-wide config instead of silently reporting an empty selection.
+fn project_config_hint(scope: &Scope, config: &Config) -> Option<String> {
+    if !matches!(scope, Scope::Project) || config.path.is_file() {
+        return None;
+    }
+    let global_path = Scope::Global.config_path().ok()?;
+    let global_tools = Config::load_path(&global_path)
+        .ok()
+        .and_then(|global| config::skill_tools(&global.document).ok())
+        .unwrap_or_default();
+    let location = display_home_path(&global_path);
+    let missing = config
+        .path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("mise.toml");
+    if global_tools.is_empty() {
+        Some(format!(
+            "no project {missing} found; use -g/--global for user skills ({location})"
+        ))
+    } else {
+        Some(format!(
+            "no project {missing} found; {} global skill declaration(s) in {location}; use -g/--global to report them",
+            global_tools.len()
+        ))
+    }
+}
+
+fn display_home_path(path: &Path) -> String {
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        return path.display().to_string();
+    };
+    match path.strip_prefix(&home) {
+        Ok(relative) => format!("~/{}", relative.display()),
+        Err(_) => path.display().to_string(),
+    }
+}
+
+fn print_status(report: &StatusReport, json: bool) -> Result<(), String> {
+    let output = &report.output;
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(output).map_err(|error| error.to_string())?
+        );
+        return Ok(());
+    }
+    println!("{} {}", style::label("config"), style::path(&output.config));
+    println!("{} {}", style::label("environment"), output.environment);
+    if let Some(hint) = &report.hint {
+        println!("{} {}", style::label("hint"), hint);
+    }
+    if output.tools.is_empty() {
+        println!("{} none declared", style::label("tools"));
+    } else {
+        println!(
+            "{}",
+            style::heading(&format!("Tools ({})", output.tools.len()))
+        );
+        for tool in &output.tools {
+            println!(
+                "  {}  {}",
+                style::bold(&tool.key),
+                style::path(&tool.version)
+            );
+        }
+    }
+    if output.links.is_empty() {
+        println!("{} none", style::label("links"));
+    } else {
+        println!(
+            "{}",
+            style::heading(&format!("Links ({})", output.links.len()))
+        );
+        for link in &output.links {
+            println!(
+                "  {}  {}  {}  {}",
+                style::label(&link.adapter),
+                style::bold(&link.skill),
+                link_state(&link.state),
+                style::path(&link.target)
+            );
+        }
+    }
+    for diagnostic in &output.diagnostics {
+        eprintln!("{}: {}", style::warning_label(), terminal_text(diagnostic));
+    }
+    Ok(())
 }
 
 fn link_state(state: &str) -> String {

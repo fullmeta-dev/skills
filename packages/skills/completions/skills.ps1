@@ -44,6 +44,8 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
             break
         }
         'skills;list' {
+            [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select mise''s environment-specific config (`mise.<env>.toml`)')
+            [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Select this mise config file (or mise.toml inside a directory)')
             [CompletionResult]::new('--track', '--track', [CompletionResultType]::ParameterName, 'Branch or tag to inspect without changing any config')
             [CompletionResult]::new('--reference', '--reference', [CompletionResultType]::ParameterName, 'Explicit Git ref or full commit to inspect without changing any config')
             [CompletionResult]::new('--subpath', '--subpath', [CompletionResultType]::ParameterName, 'Select a source subpath before applying catalog discovery')
@@ -51,6 +53,8 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
             [CompletionResult]::new('--include', '--include', [CompletionResultType]::ParameterName, 'Include a selector. Repeated values are ORed')
             [CompletionResult]::new('-e', '-e', [CompletionResultType]::ParameterName, 'Exclude a selector. Exclusions always win')
             [CompletionResult]::new('--exclude', '--exclude', [CompletionResultType]::ParameterName, 'Exclude a selector. Exclusions always win')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
+            [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--tree', '--tree', [CompletionResultType]::ParameterName, 'Render every selected skill''s complete artifact tree')
             [CompletionResult]::new('--json', '--json', [CompletionResultType]::ParameterName, 'Emit stable machine-readable JSON')
             [CompletionResult]::new('--explain', '--explain', [CompletionResultType]::ParameterName, 'Explain shadowing, selector decisions, and missing selectors')
@@ -66,6 +70,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
             [CompletionResult]::new('--subpath', '--subpath', [CompletionResultType]::ParameterName, 'Source-relative skill directory, validated against traversal')
             [CompletionResult]::new('--track', '--track', [CompletionResultType]::ParameterName, 'Branch or tag to resolve now and record as track. Defaults to the remote''s default branch')
             [CompletionResult]::new('--reference', '--reference', [CompletionResultType]::ParameterName, 'Git ref or full commit to resolve now and record as track')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--locked', '--locked', [CompletionResultType]::ParameterName, 'Do not resolve or rewrite an existing immutable version')
             [CompletionResult]::new('--allow-source-errors', '--allow-source-errors', [CompletionResultType]::ParameterName, 'Tolerate malformed skill files outside the selection; source-wide errors still fail')
@@ -76,6 +81,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
         'skills;upgrade' {
             [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select mise''s environment-specific config (`mise.<env>.toml`)')
             [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Select this mise config file (or mise.toml inside a directory)')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--locked', '--locked', [CompletionResultType]::ParameterName, 'Do not resolve or rewrite any declared version')
             [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
@@ -85,6 +91,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
         'skills;install' {
             [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select mise''s environment-specific config (`mise.<env>.toml`)')
             [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Select this mise config file (or mise.toml inside a directory)')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--locked', '--locked', [CompletionResultType]::ParameterName, 'Require mise''s existing lockfile data without resolving tool URLs')
             [CompletionResult]::new('--dry-run', '--dry-run', [CompletionResultType]::ParameterName, 'Preview normal mise installation without changing files; skips the direct sync')
@@ -98,6 +105,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
             [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Update this mise config file')
             [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select an environment-specific config')
             [CompletionResult]::new('--version', '--version', [CompletionResultType]::ParameterName, 'Install a specific release from the compatibility manifest')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Update the user-owned global mise config (the default)')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Update the user-owned global mise config (the default)')
             [CompletionResult]::new('--dry-run', '--dry-run', [CompletionResultType]::ParameterName, 'Show the compatible pair and planned changes without installing or editing')
             [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
@@ -107,6 +115,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
         'skills;doctor' {
             [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select mise''s environment-specific config (`mise.<env>.toml`)')
             [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Select this mise config file (or mise.toml inside a directory)')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
             [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
@@ -115,6 +124,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
         'skills;sync' {
             [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select mise''s environment-specific config (`mise.<env>.toml`)')
             [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Select this mise config file (or mise.toml inside a directory)')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--locked', '--locked', [CompletionResultType]::ParameterName, 'Accepted for the generated postinstall hook; sync never resolves versions')
             [CompletionResult]::new('--force', '--force', [CompletionResultType]::ParameterName, 'Replace unmanaged or changed targets at desired link paths')
@@ -125,6 +135,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
         'skills;status' {
             [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select mise''s environment-specific config (`mise.<env>.toml`)')
             [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Select this mise config file (or mise.toml inside a directory)')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--json', '--json', [CompletionResultType]::ParameterName, 'Emit machine-readable status')
             [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
@@ -134,6 +145,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
         'skills;remove' {
             [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select mise''s environment-specific config (`mise.<env>.toml`)')
             [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Select this mise config file (or mise.toml inside a directory)')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
             [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
@@ -142,6 +154,7 @@ Register-ArgumentCompleter -Native -CommandName 'skills' -ScriptBlock {
         'skills;prune' {
             [CompletionResult]::new('--env', '--env', [CompletionResultType]::ParameterName, 'Select mise''s environment-specific config (`mise.<env>.toml`)')
             [CompletionResult]::new('--path', '--path', [CompletionResultType]::ParameterName, 'Select this mise config file (or mise.toml inside a directory)')
+            [CompletionResult]::new('-g', '-g', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('--global', '--global', [CompletionResultType]::ParameterName, 'Select the user-owned global mise config')
             [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
             [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')

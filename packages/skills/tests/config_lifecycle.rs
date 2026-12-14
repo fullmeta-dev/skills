@@ -236,6 +236,22 @@ fn git_sources_default_to_the_remote_branch_and_upgrade_explicitly() {
         .args(["init", "--quiet", repository.to_str().unwrap()])
         .status()
         .unwrap();
+    let default_branch = String::from_utf8(
+        Command::new("git")
+            .args([
+                "-C",
+                repository.to_str().unwrap(),
+                "symbolic-ref",
+                "--short",
+                "HEAD",
+            ])
+            .output()
+            .unwrap()
+            .stdout,
+    )
+    .unwrap()
+    .trim()
+    .to_string();
     for args in [
         [
             "-C",
@@ -292,7 +308,7 @@ fn git_sources_default_to_the_remote_branch_and_upgrade_explicitly() {
     let config_path = project.join("mise.toml");
     let initial = fs::read_to_string(&config_path).unwrap();
     assert!(initial.contains(&format!("version = \"rev:{first_revision}\"")));
-    assert!(initial.contains("track = \"master\""));
+    assert!(initial.contains(&format!("track = \"{default_branch}\"")));
 
     fs::write(repository.join("two.txt"), "two").unwrap();
     assert!(Command::new("git")
@@ -320,7 +336,7 @@ fn git_sources_default_to_the_remote_branch_and_upgrade_explicitly() {
     );
     let upgraded = fs::read_to_string(config_path).unwrap();
     assert!(!upgraded.contains(&format!("version = \"rev:{first_revision}\"")));
-    assert!(upgraded.contains("track = \"master\""));
+    assert!(upgraded.contains(&format!("track = \"{default_branch}\"")));
 }
 
 #[test]
@@ -448,4 +464,138 @@ fn a_derived_key_cannot_be_repointed_to_a_different_source() {
         before,
         fs::read_to_string(project.join("mise.toml")).unwrap()
     );
+}
+
+fn run_isolated_home(
+    cwd: &Path,
+    args: &[&str],
+    home: &Path,
+    data: &Path,
+    state: &Path,
+) -> std::process::Output {
+    Command::new(binary())
+        .current_dir(cwd)
+        .args(args)
+        .env("HOME", home)
+        .env("MISE_DATA_DIR", data)
+        .env("MISE_STATE_DIR", state)
+        .env_remove("MISE_CONFIG_DIR")
+        .env_remove("MISE_CONFIG_FILE")
+        .env_remove("MISE_ENV")
+        .output()
+        .expect("run skills")
+}
+
+#[test]
+fn status_hints_at_global_config_when_no_project_config_exists() {
+    let temp = TempDir::new().unwrap();
+    let home = temp.path().join("home");
+    let project = temp.path().join("project");
+    let data = temp.path().join("data");
+    let state = temp.path().join("state");
+    for directory in [&home, &project, &data, &state] {
+        fs::create_dir(directory).unwrap();
+    }
+
+    let output = run_isolated_home(&project, &["status"], &home, &data, &state);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("no project mise.toml found"), "{stdout}");
+    assert!(stdout.contains("-g/--global"), "{stdout}");
+    assert!(stdout.contains("~/.config/mise/config.toml"), "{stdout}");
+    assert!(!project.join("mise.toml").exists());
+
+    // --json keeps the existing schema and omits the text-only hint.
+    let output = run_isolated_home(&project, &["status", "--json"], &home, &data, &state);
+    assert!(output.status.success());
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(value.get("hint").is_none(), "{value}");
+    assert!(value.get("config").is_some());
+    assert!(value.get("tools").is_some());
+    assert!(value.get("links").is_some());
+    assert!(value.get("diagnostics").is_some());
+
+    // With a global declaration the hint names the count and points at -g.
+    let source = skill_source(temp.path(), "global-source");
+    let source_arg = format!("path:{}", source.display());
+    let output = run_isolated_home(
+        &project,
+        &["use", "-g", &source_arg, "global-source", "--agent", "pi"],
+        &home,
+        &data,
+        &state,
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let output = run_isolated_home(&project, &["status"], &home, &data, &state);
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("1 global skill declaration(s)"), "{stdout}");
+    assert!(
+        stdout.contains("use -g/--global to report them"),
+        "{stdout}"
+    );
+
+    // A project config suppresses the hint.
+    fs::write(project.join("mise.toml"), "[tools]\n").unwrap();
+    let output = run_isolated_home(&project, &["status"], &home, &data, &state);
+    assert!(output.status.success());
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("no project mise.toml found"));
+}
+
+#[test]
+fn list_without_source_reports_the_selected_scope_like_status() {
+    let temp = TempDir::new().unwrap();
+    let home = temp.path().join("home");
+    let project = temp.path().join("project");
+    let data = temp.path().join("data");
+    let state = temp.path().join("state");
+    for directory in [&home, &project, &data, &state] {
+        fs::create_dir(directory).unwrap();
+    }
+
+    let status = run_isolated_home(&project, &["status", "--json"], &home, &data, &state);
+    let list = run_isolated_home(&project, &["list", "--json"], &home, &data, &state);
+    assert!(status.status.success());
+    assert!(
+        list.status.success(),
+        "{}",
+        String::from_utf8_lossy(&list.stderr)
+    );
+    assert_eq!(status.stdout, list.stdout);
+
+    let source = skill_source(temp.path(), "source");
+    let source_arg = format!("path:{}", source.display());
+    let output = run_isolated_home(
+        &project,
+        &["use", "--global", &source_arg, "source", "--agent", "pi"],
+        &home,
+        &data,
+        &state,
+    );
+    assert!(output.status.success());
+
+    let status = run_isolated_home(&project, &["status", "-g", "--json"], &home, &data, &state);
+    let list = run_isolated_home(&project, &["list", "-g", "--json"], &home, &data, &state);
+    assert!(status.status.success());
+    assert!(
+        list.status.success(),
+        "{}",
+        String::from_utf8_lossy(&list.stderr)
+    );
+    assert_eq!(status.stdout, list.stdout);
+    let value: serde_json::Value = serde_json::from_slice(&list.stdout).unwrap();
+    assert_eq!(value["tools"][0]["key"], "skills:local/source");
+
+    // Discovery-only options still require SOURCE.
+    let output = run_isolated_home(&project, &["list", "--refresh"], &home, &data, &state);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("SOURCE is required"));
 }

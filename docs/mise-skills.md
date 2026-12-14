@@ -109,19 +109,26 @@ Diagnostics print the effective config path and environment.
 ## Commands
 
 ```text
-skills list SOURCE [SELECTORS...] [--track REF|--reference REF] [--refresh]
-# SOURCE may be path:DIR, owner/repository, github:owner/repository, or git URL
-skills use [--global|--path PATH|--env ENV] SOURCE [SELECTORS...] --agent AGENT
-skills install [--global|--path PATH|--env ENV] [--locked] [--dry-run] [--force]
-skills sync [--global|--path PATH|--env ENV] [--locked] [--force]
-skills status [--global|--path PATH|--env ENV] [--json]
-skills upgrade [TOOL...]
-skills self-update [--version VERSION] [--dry-run]
-skills remove [--global|--path PATH|--env ENV] TOOL [SELECTORS...]
-skills prune [--global|--path PATH|--env ENV]
+skills list [SOURCE] [SELECTORS...] [--track REF|--reference REF] [--refresh]
+# SOURCE may be path:DIR, owner/repository, github:owner/repository, or git URL;
+# without SOURCE, list reports installed/declared skills like status
+skills use [-g|--global|--path PATH|--env ENV] SOURCE [SELECTORS...] --agent AGENT
+skills install [-g|--global|--path PATH|--env ENV] [--locked] [--dry-run] [--force]
+skills sync [-g|--global|--path PATH|--env ENV] [--locked] [--force]
+skills status [-g|--global|--path PATH|--env ENV] [--json]
+skills upgrade [-g|--global|--path PATH|--env ENV] [TOOL...]
+skills self-update [-g|--global|--path PATH|--env ENV] [--version VERSION] [--dry-run]
+skills remove [-g|--global|--path PATH|--env ENV] TOOL [SELECTORS...]
+skills prune [-g|--global|--path PATH|--env ENV]
 skills cache [--clean] [--json]
-skills doctor [--global|--path PATH|--env ENV]
+skills doctor [-g|--global|--path PATH|--env ENV]
 ```
+
+`list` without `SOURCE` is shorthand for `status`: it reports the selected
+scope's declared tools and link state, including `--json`, and honors
+`-g`/`--global`, `--path`, and `--env`. `status` run where no project
+`mise.toml` exists prints a hint pointing at the global config instead of
+silently showing an empty project.
 
 `list` never edits a config. Its JSON/text output includes `source`, immutable
 `version`, remote `revision` and `track` when applicable, and each skill's

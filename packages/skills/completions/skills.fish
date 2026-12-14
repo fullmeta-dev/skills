@@ -42,11 +42,14 @@ complete -c skills -n "__fish_skills_needs_command" -f -a "check" -d 'Report str
 complete -c skills -n "__fish_skills_needs_command" -f -a "completions" -d 'Generate a completion script for one supported shell'
 complete -c skills -n "__fish_skills_needs_command" -f -a "completion" -d 'Generate a completion script for one supported shell'
 complete -c skills -n "__fish_skills_needs_command" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
+complete -c skills -n "__fish_skills_using_subcommand list" -l env -d 'Select mise\'s environment-specific config (`mise.<env>.toml`)' -r
+complete -c skills -n "__fish_skills_using_subcommand list" -l path -d 'Select this mise config file (or mise.toml inside a directory)' -r -F
 complete -c skills -n "__fish_skills_using_subcommand list" -l track -d 'Branch or tag to inspect without changing any config' -r
 complete -c skills -n "__fish_skills_using_subcommand list" -l reference -d 'Explicit Git ref or full commit to inspect without changing any config' -r
 complete -c skills -n "__fish_skills_using_subcommand list" -l subpath -d 'Select a source subpath before applying catalog discovery' -r -F
 complete -c skills -n "__fish_skills_using_subcommand list" -s i -l include -d 'Include a selector. Repeated values are ORed' -r
 complete -c skills -n "__fish_skills_using_subcommand list" -s e -l exclude -d 'Exclude a selector. Exclusions always win' -r
+complete -c skills -n "__fish_skills_using_subcommand list" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand list" -l tree -d 'Render every selected skill\'s complete artifact tree'
 complete -c skills -n "__fish_skills_using_subcommand list" -l json -d 'Emit stable machine-readable JSON'
 complete -c skills -n "__fish_skills_using_subcommand list" -l explain -d 'Explain shadowing, selector decisions, and missing selectors'
@@ -58,18 +61,18 @@ complete -c skills -n "__fish_skills_using_subcommand use" -l agent -d 'Agent ad
 complete -c skills -n "__fish_skills_using_subcommand use" -l subpath -d 'Source-relative skill directory, validated against traversal' -r
 complete -c skills -n "__fish_skills_using_subcommand use" -l track -d 'Branch or tag to resolve now and record as track. Defaults to the remote\'s default branch' -r
 complete -c skills -n "__fish_skills_using_subcommand use" -l reference -d 'Git ref or full commit to resolve now and record as track' -r
-complete -c skills -n "__fish_skills_using_subcommand use" -l global -d 'Select the user-owned global mise config'
+complete -c skills -n "__fish_skills_using_subcommand use" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand use" -l locked -d 'Do not resolve or rewrite an existing immutable version'
 complete -c skills -n "__fish_skills_using_subcommand use" -l allow-source-errors -d 'Tolerate malformed skill files outside the selection; source-wide errors still fail'
 complete -c skills -n "__fish_skills_using_subcommand use" -s h -l help -d 'Print help'
 complete -c skills -n "__fish_skills_using_subcommand upgrade" -l env -d 'Select mise\'s environment-specific config (`mise.<env>.toml`)' -r
 complete -c skills -n "__fish_skills_using_subcommand upgrade" -l path -d 'Select this mise config file (or mise.toml inside a directory)' -r -F
-complete -c skills -n "__fish_skills_using_subcommand upgrade" -l global -d 'Select the user-owned global mise config'
+complete -c skills -n "__fish_skills_using_subcommand upgrade" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand upgrade" -l locked -d 'Do not resolve or rewrite any declared version'
 complete -c skills -n "__fish_skills_using_subcommand upgrade" -s h -l help -d 'Print help'
 complete -c skills -n "__fish_skills_using_subcommand install" -l env -d 'Select mise\'s environment-specific config (`mise.<env>.toml`)' -r
 complete -c skills -n "__fish_skills_using_subcommand install" -l path -d 'Select this mise config file (or mise.toml inside a directory)' -r -F
-complete -c skills -n "__fish_skills_using_subcommand install" -l global -d 'Select the user-owned global mise config'
+complete -c skills -n "__fish_skills_using_subcommand install" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand install" -l locked -d 'Require mise\'s existing lockfile data without resolving tool URLs'
 complete -c skills -n "__fish_skills_using_subcommand install" -l dry-run -d 'Preview normal mise installation without changing files; skips the direct sync'
 complete -c skills -n "__fish_skills_using_subcommand install" -l force -d 'Replace unmanaged or changed targets at desired link paths'
@@ -78,31 +81,31 @@ complete -c skills -n "__fish_skills_using_subcommand install" -s h -l help -d '
 complete -c skills -n "__fish_skills_using_subcommand self-update" -l path -d 'Update this mise config file' -r -F
 complete -c skills -n "__fish_skills_using_subcommand self-update" -l env -d 'Select an environment-specific config' -r
 complete -c skills -n "__fish_skills_using_subcommand self-update" -l version -d 'Install a specific release from the compatibility manifest' -r
-complete -c skills -n "__fish_skills_using_subcommand self-update" -l global -d 'Update the user-owned global mise config (the default)'
+complete -c skills -n "__fish_skills_using_subcommand self-update" -s g -l global -d 'Update the user-owned global mise config (the default)'
 complete -c skills -n "__fish_skills_using_subcommand self-update" -l dry-run -d 'Show the compatible pair and planned changes without installing or editing'
 complete -c skills -n "__fish_skills_using_subcommand self-update" -s h -l help -d 'Print help'
 complete -c skills -n "__fish_skills_using_subcommand doctor" -l env -d 'Select mise\'s environment-specific config (`mise.<env>.toml`)' -r
 complete -c skills -n "__fish_skills_using_subcommand doctor" -l path -d 'Select this mise config file (or mise.toml inside a directory)' -r -F
-complete -c skills -n "__fish_skills_using_subcommand doctor" -l global -d 'Select the user-owned global mise config'
+complete -c skills -n "__fish_skills_using_subcommand doctor" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand doctor" -s h -l help -d 'Print help'
 complete -c skills -n "__fish_skills_using_subcommand sync" -l env -d 'Select mise\'s environment-specific config (`mise.<env>.toml`)' -r
 complete -c skills -n "__fish_skills_using_subcommand sync" -l path -d 'Select this mise config file (or mise.toml inside a directory)' -r -F
-complete -c skills -n "__fish_skills_using_subcommand sync" -l global -d 'Select the user-owned global mise config'
+complete -c skills -n "__fish_skills_using_subcommand sync" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand sync" -l locked -d 'Accepted for the generated postinstall hook; sync never resolves versions'
 complete -c skills -n "__fish_skills_using_subcommand sync" -l force -d 'Replace unmanaged or changed targets at desired link paths'
 complete -c skills -n "__fish_skills_using_subcommand sync" -s h -l help -d 'Print help'
 complete -c skills -n "__fish_skills_using_subcommand status" -l env -d 'Select mise\'s environment-specific config (`mise.<env>.toml`)' -r
 complete -c skills -n "__fish_skills_using_subcommand status" -l path -d 'Select this mise config file (or mise.toml inside a directory)' -r -F
-complete -c skills -n "__fish_skills_using_subcommand status" -l global -d 'Select the user-owned global mise config'
+complete -c skills -n "__fish_skills_using_subcommand status" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand status" -l json -d 'Emit machine-readable status'
 complete -c skills -n "__fish_skills_using_subcommand status" -s h -l help -d 'Print help'
 complete -c skills -n "__fish_skills_using_subcommand remove" -l env -d 'Select mise\'s environment-specific config (`mise.<env>.toml`)' -r
 complete -c skills -n "__fish_skills_using_subcommand remove" -l path -d 'Select this mise config file (or mise.toml inside a directory)' -r -F
-complete -c skills -n "__fish_skills_using_subcommand remove" -l global -d 'Select the user-owned global mise config'
+complete -c skills -n "__fish_skills_using_subcommand remove" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand remove" -s h -l help -d 'Print help'
 complete -c skills -n "__fish_skills_using_subcommand prune" -l env -d 'Select mise\'s environment-specific config (`mise.<env>.toml`)' -r
 complete -c skills -n "__fish_skills_using_subcommand prune" -l path -d 'Select this mise config file (or mise.toml inside a directory)' -r -F
-complete -c skills -n "__fish_skills_using_subcommand prune" -l global -d 'Select the user-owned global mise config'
+complete -c skills -n "__fish_skills_using_subcommand prune" -s g -l global -d 'Select the user-owned global mise config'
 complete -c skills -n "__fish_skills_using_subcommand prune" -s h -l help -d 'Print help'
 complete -c skills -n "__fish_skills_using_subcommand cache" -l clean -d 'Remove every cached entry'
 complete -c skills -n "__fish_skills_using_subcommand cache" -l json -d 'Emit machine-readable JSON'

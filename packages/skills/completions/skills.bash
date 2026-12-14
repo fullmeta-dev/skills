@@ -155,7 +155,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__doctor)
-            opts="-h --env --global --path --help"
+            opts="-g -h --env --global --path --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -387,7 +387,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__install)
-            opts="-h --env --global --path --locked --dry-run --force --accept-collision --help"
+            opts="-g -h --env --global --path --locked --dry-run --force --accept-collision --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -409,12 +409,20 @@ _skills() {
             return 0
             ;;
         skills__subcmd__list)
-            opts="-i -e -h --track --reference --subpath --include --exclude --tree --json --explain --refresh --help"
+            opts="-g -i -e -h --env --global --path --track --reference --subpath --include --exclude --tree --json --explain --refresh --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi
             case "${prev}" in
+                --env)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --path)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
                 --track)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
@@ -451,7 +459,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__prune)
-            opts="-h --env --global --path --help"
+            opts="-g -h --env --global --path --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -473,7 +481,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__remove)
-            opts="-h --env --global --path --help"
+            opts="-g -h --env --global --path --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -495,7 +503,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__self__subcmd__update)
-            opts="-h --global --path --env --version --dry-run --help"
+            opts="-g -h --global --path --env --version --dry-run --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -521,7 +529,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__status)
-            opts="-h --env --global --path --json --help"
+            opts="-g -h --env --global --path --json --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -543,7 +551,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__sync)
-            opts="-h --env --global --path --locked --force --help"
+            opts="-g -h --env --global --path --locked --force --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -565,7 +573,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__upgrade)
-            opts="-h --env --global --path --locked --help"
+            opts="-g -h --env --global --path --locked --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -587,7 +595,7 @@ _skills() {
             return 0
             ;;
         skills__subcmd__use)
-            opts="-h --env --global --path --agent --subpath --track --reference --locked --allow-source-errors --help"
+            opts="-g -h --env --global --path --agent --subpath --track --reference --locked --allow-source-errors --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0

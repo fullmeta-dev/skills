@@ -57,6 +57,11 @@ skills status
 and Git URLs (`https://`, `ssh://`, or `file://`). Remote sources are fetched
 at an immutable revision into a read-only checkout. Use `--track BRANCH_OR_TAG`
 or `--reference REF` to preview a particular revision without editing config.
+With no `SOURCE`, `list` is shorthand for `status`: it reports the
+installed/declared skills and link state for the selected scope, honoring
+`-g`/`--global`, `--path`, `--env`, and `--json`. `status` from a directory with
+no project `mise.toml` prints a hint pointing at the user-wide config; `-g` is
+the short alias for `--global` on every scoped command.
 
 `list` caches remote checkouts by revision (a revision cannot change) under
 `$SKILLS_CACHE_DIR` (else `$MISE_CACHE_DIR/skills`, else

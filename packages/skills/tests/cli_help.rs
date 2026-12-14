@@ -96,7 +96,8 @@ fn documented_commands_are_self_documenting_for_operators_and_agents() {
 
     let list = help(temp.path(), &["list", "--help"]);
     for phrase in [
-        "SOURCE is required",
+        "Without SOURCE",
+        "installed/declared skills",
         "read-only checkout",
         "immutable",
         "--reference",
@@ -104,6 +105,24 @@ fn documented_commands_are_self_documenting_for_operators_and_agents() {
         "with none, every discovered skill",
     ] {
         assert!(list.contains(phrase), "list help missing {phrase}");
+    }
+    for command in [
+        "list",
+        "use",
+        "sync",
+        "status",
+        "upgrade",
+        "install",
+        "self-update",
+        "doctor",
+        "remove",
+        "prune",
+    ] {
+        let text = help(temp.path(), &[command, "--help"]);
+        assert!(
+            text.contains("-g, --global"),
+            "{command} help missing the -g alias: {text}"
+        );
     }
     let use_help = help(temp.path(), &["use", "--help"]);
     for phrase in [
